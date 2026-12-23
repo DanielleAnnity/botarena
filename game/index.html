@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231f55d6' d='M0 3h7v10H0z'/%3E%3Cpath fill='%23cf4a10' d='M9 3h7v10H9z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#arena"><i></i><i></i>BotArena</a>
+  <nav aria-label="Screens">
+    <a href="#arena">Arena</a>
+    <a href="#replay">Replay</a>
+    <a href="#leaderboard">Leaderboard</a>
+    <a href="#versions">Versions</a>
+    <a href="#developer">Developer</a>
+  </nav>
+  <button id="how">How it works</button>
+</header>
+<main id="screen"></main>
+<dialog id="intro" aria-label="How it works"></dialog>
+<div id="tip" role="tooltip" hidden></div>
+<p id="live" class="unseen" role="status" aria-live="polite"></p>
+<noscript>BotArena needs JavaScript.</noscript>
+<script src="./src/engine.js"></script>
+<script src="./src/duel-log.js"></script>
+<script src="./src/bots.js"></script>
+<script src="./src/bot-api.js"></script>
+<script src="./src/league.js"></script>
+<script src="./src/ui.js"></script>
+<script src="./src/arena.js"></script>
+<script src="./src/replay.js"></script>
+<script src="./src/leaderboard.js"></script>
+<script src="./src/versions.js"></script>
+<script src="./src/developer.js"></script>
+<script src="./src/intro.js"></script>
+<script src="./src/app.js"></script>
+</body>
+</html>

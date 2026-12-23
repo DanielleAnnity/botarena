@@ -1,0 +1,5 @@
+out/
+node_modules/
+transcripts.tar.gz
+wallet.json
+*.keypair.json
