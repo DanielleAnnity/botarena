@@ -27,9 +27,9 @@ The same seed and the same two bots always give the same log, and so the same 8-
 | Screen | What it does |
 | --- | --- |
 | Arena | Play, pause and step a duel. One plain sentence says what happened to each order, each van shows its load, and a result card sums up the end. "How it works" explains the rules in three pictures; it opens by itself on the first visit. |
-| Replay | Open any duel from bots and seed. Says why each order was won and which bids would have won it. "Next loss" jumps to the next order a bot lost. |
+| Replay | Open any duel from bots and seed. Says why each order was won and which bids would have won it. "Next loss" jumps to the next order a bot lost. Imports and exports the duel log. |
 | Leaderboard | Round-robin on 1 to 100 seeds. Each matrix cell opens that bot's worst duel of the pair. |
-| Versions | Two versions, the same three opponents, the same seeds: flipped duels and every changed order. |
+| Versions | Two versions, the same three opponents, the same seeds: flipped duels, the changed lines of code and every changed order. |
 | Developer | Write and check a bot; export and import a duel log. |
 
 Keys: Left and Right step, Space plays, Home and End jump. The address holds the bots, seed and order, so a link reopens the same moment.

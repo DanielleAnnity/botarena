@@ -188,17 +188,17 @@ function explainRound(round, names) {
     }
   });
   if (winner === null) {
-    const headline = cost >= order.ceiling ? `Nobody can win: ceiling ${order.ceiling} is not above cost ${cost}` : 'Nobody wins: no valid bid';
+    const headline = cost >= order.ceiling ? `Nobody can win: cost ${cost}, ceiling ${order.ceiling}` : 'Nobody wins: no valid bid';
     return { headline, sides, missed: null };
   }
   const loser = 1 - winner;
-  const why = tie ? `equal bids, and ${names[winner]} has seat 1` : verdicts[loser] === 'ok' ? `${bids[winner]} is lower than ${bids[loser]}` : 'the only valid bid';
+  const why = verdicts[loser] === 'ok' ? `${bids[winner]} is lower than ${bids[loser]}` : 'the only valid bid';
   const best = priority === loser ? bids[winner] : bids[winner] - 1;
   let missed;
   if (order.size > before[loser]) missed = `${names[loser]} had no room for it.`;
   else if (best <= cost) missed = `No bid from ${names[loser]} could have beaten ${bids[winner]}.`;
   else missed = best === cost + 1 ? `Only a bid of ${best} would have won it for ${names[loser]}.` : `Any bid from ${cost + 1} to ${best} would have won it for ${names[loser]}.`;
-  return { headline: `${names[winner]} wins: ${why}`, sides, missed };
+  return { headline: tie ? `Equal bids: ${names[winner]} wins from seat 1` : `${names[winner]} wins: ${why}`, sides, missed };
 }
 
 /** One order told in plain words, for someone who has never seen the rules: what happened, then what it was worth. */

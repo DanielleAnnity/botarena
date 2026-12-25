@@ -36,6 +36,26 @@ function runLeague(bots, seeds) {
   return { rows: order.map((i) => rows[i]), pairs: order.map((i) => order.map((j) => pairs[i][j])) };
 }
 
+/** The lines of two texts in one list: ' ' in both, '-' only in the old one, '+' only in the new one. */
+function diffLines(before, after) {
+  // longest[i][j] is the length of the longest common run of lines from before[i] and after[j] on.
+  const longest = Array.from({ length: before.length + 1 }, () => new Array(after.length + 1).fill(0));
+  for (let i = before.length - 1; i >= 0; i -= 1) {
+    for (let j = after.length - 1; j >= 0; j -= 1) longest[i][j] = before[i] === after[j] ? longest[i + 1][j + 1] + 1 : Math.max(longest[i + 1][j], longest[i][j + 1]);
+  }
+  const list = [];
+  let [i, j] = [0, 0];
+  while (i < before.length || j < after.length) {
+    if (i < before.length && j < after.length && before[i] === after[j]) {
+      list.push({ sign: ' ', line: before[i] });
+      i += 1;
+      j += 1;
+    } else if (j === after.length || (i < before.length && longest[i + 1][j] >= longest[i][j + 1])) list.push({ sign: '-', line: before[i++] });
+    else list.push({ sign: '+', line: after[j++] });
+  }
+  return list;
+}
+
 const resultFor = (duel) => (duel.winner === null ? 'draw' : duel.winner === 0 ? 'win' : 'loss');
 
 /** What bot A made of one order: its bid, whether it won it, and the points it took. */
