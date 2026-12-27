@@ -1,5 +1,5 @@
 // The built-in bots. Each version is one pure function bid(state) that returns a whole number, or null to pass.
-// See bot-api.js for what `state` holds. A family's last version is the one that plays in the leaderboard.
+// See bot-interface.js for what `state` holds. A family's last version is the one that plays in the leaderboard.
 
 const BOT_FAMILIES = [
   {

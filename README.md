@@ -6,7 +6,7 @@
 
 Two bots bid sealed prices for 30 delivery orders. Watch the duel, replay it order by order, rank the bots, and see what changed between two versions of your own.
 
-![The arena at order 27: both bots at 136 points](screenshots/1-arena.png)
+![The arena at order 24 of game 2: both bots at 95 points](screenshots/1-arena.png)
 
 ## Open it
 
@@ -26,7 +26,7 @@ The same seed and the same two bots always give the same log, and so the same 8-
 
 | Screen | What it does |
 | --- | --- |
-| Arena | Play, pause and step a duel. One plain sentence says what happened to each order, each van shows its load, and a result card sums up the end. "How it works" explains the rules in three pictures; it opens by itself on the first visit. |
+| Arena | Play, pause and step a duel. One plain sentence says what happened to each order, each van shows its load, one line holds all the rules, and a result card sums up the end. Exports the duel log. "How it works" explains the rules in three pictures; it opens by itself on the first visit. |
 | Replay | Open any duel from bots and seed. Says why each order was won and which bids would have won it. "Next loss" jumps to the next order a bot lost. Imports and exports the duel log. |
 | Leaderboard | Round-robin on 1 to 100 seeds. Each matrix cell opens that bot's worst duel of the pair. |
 | Versions | Two versions, the same three opponents, the same seeds: flipped duels, the changed lines of code and every changed order. |
@@ -59,7 +59,7 @@ A bot that throws, or returns something that is not a number, passes. An invalid
 
 **In the app:** open Developer, paste the function, give it a name and version, and press "Check and add bot". It then appears on every screen until you reload. The code runs in the page, so only paste code you trust, and a bot that never returns will hang the tab.
 
-**For good:** add a family, or a version of one, to `BOT_FAMILIES` in `game/src/bots.js`. The last version listed plays in the leaderboard.
+**For good:** add a family, or a version of one, to `BOT_FAMILIES` in `game/src/built-in-bots.js`. The last version listed plays in the leaderboard.
 
 ## Duel logs
 
@@ -75,7 +75,7 @@ node tools/capture.ts                 # retake the four screenshots with your Ch
 MAKEFUN_OUTPUT_DIR=out node main.ts   # what the make.fun grader runs
 ```
 
-The engine is `game/src/engine.js`. `vendor/makefun-game.ts` is make.fun's own dossier library, unchanged. The app itself uses no library.
+The engine is `game/src/sealed-bid-engine.js`. `vendor/makefun-game.ts` is make.fun's own dossier library, unchanged. The app itself uses no library.
 
 ## License
 

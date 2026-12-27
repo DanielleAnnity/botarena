@@ -10,10 +10,10 @@ const root = join(import.meta.dirname, '..');
 const chrome = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((path) => path !== undefined && existsSync(path));
 if (chrome === undefined) throw new Error('Chrome was not found: set CHROME to its path');
 
-const duel = 'a=Sprint%40v2&b=Taktik%40v2&seed=12';
+const duel = 'a=Sprint%40v2&b=Taktik%40v2&seed=786';
 const shots: Record<string, string> = {
-  '1-arena.png': `#arena?${duel}&step=57`,
-  '2-replay.png': `#replay?${duel}&step=55`,
+  '1-arena.png': `#arena?${duel}&step=54`,
+  '2-replay.png': `#replay?${duel}&step=53`,
   '3-leaderboard.png': '#leaderboard',
   '4-versions.png': '#versions',
 };

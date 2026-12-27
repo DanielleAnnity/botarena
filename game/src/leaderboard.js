@@ -35,7 +35,7 @@ function renderLeaderboard(root) {
         <table class="matrix"><thead><tr><th></th>${rows.map((row) => `<th scope="col"><span>${esc(row.bot.name)}</span></th>`).join('')}</tr></thead><tbody>${grid.join('')}</tbody></table>
         <p class="note">Pick a cell to replay that bot's worst duel.</p></section>
     </div>
-    <section class="invite"><h2>Add your bot</h2><code>bid({ size, cost, ceiling, capacity })</code><a class="button" href="#developer">Write a bot</a></section>`;
+    <section class="invite"><h2>Add your bot</h2><code>bid({ size, cost, ceiling, capacity }) \u2192 bid or null</code><a class="button" href="#developer">Write a bot</a></section>`;
   $('#setup').onsubmit = (event) => {
     event.preventDefault();
     leagueSetup.seed = normalizeSeed($('#seed').value);

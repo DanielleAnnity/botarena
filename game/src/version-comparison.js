@@ -10,6 +10,9 @@ function versionCard(bot, tally) {
   return `<div><h2>${botLabel(bot)}</h2><p class="record"><b>${tally.wins}</b> won</p><p>${tally.draws} drawn, ${tally.losses} lost, ${tally.average.toFixed(0)} points a duel</p></div>`;
 }
 
+/** How many duels version X (0) or Y (1) won against one opponent. */
+const winsAgainst = (result, opponent, which) => result.duels.filter((duel) => duel.opponent === opponent && duel.results[which] === 'win').length;
+
 /** One duel of the grid: Y's result, coloured when it differs from X's. */
 function flipCell(duel, at, [botX, botY], picked) {
   const [x, y] = duel.results;
@@ -19,7 +22,7 @@ function flipCell(duel, at, [botX, botY], picked) {
 }
 
 function changeRows(duel) {
-  const take = ({ bid, verdict, won, points }) => `<td>${bid === null ? '' : bid}</td><td class="${won ? 'got' : 'faint'}">${won ? signed(points) : verdict === 'ok' ? 'too high' : verdict === 'pass' ? 'pass' : 'void'}</td>`;
+  const take = ({ bid, verdict, won, points }) => `<td>${bid === null ? '' : bid}</td><td class="${won ? 'got' : 'faint'}">${won ? signed(points) : verdict === 'ok' ? 'lost' : verdict === 'pass' ? 'pass' : 'void'}</td>`;
   return duel.changes.map((change) => {
     const { size, ceiling, number } = change.order;
     const link = duelLink('replay', { a: versionSetup.y, b: duel.opponent.id, seed: duel.seed, step: change.game * RULES.orders + number });
@@ -48,7 +51,7 @@ function renderVersions(root) {
   const gain = result.y.points - result.x.points;
   const flips = result.duels.filter((duel) => duel.results[0] !== duel.results[1]);
   const picked = result.duels[setup.picked] ?? flips.find((duel) => Math.sign(RESULT_RANK[duel.results[1]] - RESULT_RANK[duel.results[0]]) === Math.sign(gain)) ?? flips[0] ?? result.duels[0];
-  const grid = opponents.map((opponent, o) => `<tr><th scope="row">${botLabel(opponent)}</th>${seeds.map((_, s) => flipCell(result.duels[o * seeds.length + s], o * seeds.length + s, [botX, botY], picked)).join('')}</tr>`);
+  const grid = opponents.map((opponent, o) => `<tr><th scope="row">${botLabel(opponent)}</th>${seeds.map((_, s) => flipCell(result.duels[o * seeds.length + s], o * seeds.length + s, [botX, botY], picked)).join('')}<td class="tally">${winsAgainst(result, opponent, 0)} \u2192 ${winsAgainst(result, opponent, 1)}</td></tr>`);
   const [oldName, newName] = botX.name === botY.name ? [botX.version, botY.version] : [botX.name, botY.name];
   root.innerHTML = `<form class="setup" id="setup">
       ${botSelect('ver-x', 'Version X', setup.x)}${botSelect('ver-y', 'Version Y', setup.y)}
@@ -58,8 +61,8 @@ function renderVersions(root) {
       <div class="gap ${gain > 0 ? 'gain' : gain < 0 ? 'drop' : ''}"><p class="record"><b>${signed(gain)}</b> league points</p><p>${flips.length} of ${result.duels.length} duels flipped, ${plural(result.changedOrders, 'order')} changed</p></div>
       ${versionCard(botY, result.y)}</section>
     <div class="diff">
-      <section><table class="flips"><thead><tr><th scope="col">Seed</th>${seeds.map((seed) => `<th scope="col">${seed}</th>`).join('')}</tr></thead><tbody>${grid.join('')}</tbody></table>
-        <p class="note">How ${esc(newName)} did. Green: better than ${esc(oldName)}. Red: worse. Grey: the same.</p>
+      <section><table class="flips"><thead><tr><th scope="col">Seed</th>${seeds.map((seed) => `<th scope="col">${seed}</th>`).join('')}<th scope="col">Wins</th></tr></thead><tbody>${grid.join('')}</tbody></table>
+        <p class="note">${esc(newName)} on the same seeds. Green: better than ${esc(oldName)}. Red: worse.</p>
         <h2>Code, ${esc(oldName)} to ${esc(newName)}</h2><pre class="patch" tabindex="0">${codeDiff(botX, botY)}</pre></section>
       <section class="changes"><h2>Changed orders: ${esc(picked.opponent.name)}, seed ${picked.seed}</h2>
         <div class="scroll" tabindex="0" aria-label="Changed orders"><table><thead><tr><th scope="col">Order</th><th scope="colgroup" colspan="2">${esc(oldName)}: ${picked.x.total.join('\u2013')}</th><th scope="colgroup" colspan="2">${esc(newName)}: ${picked.y.total.join('\u2013')}</th><th scope="col">Diff</th></tr></thead>

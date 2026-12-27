@@ -1,9 +1,9 @@
 // Replay: reopen any duel from its seed, step through every order and read why it was won or lost.
 
-const CHART = { width: 700, height: 156, left: 42, right: 176, top: 18, bottom: 26 };
+const CHART = { width: 700, height: 154, left: 42, right: 176, top: 12, bottom: 46 };
 const chartX = (step) => CHART.left + (step / LAST_STEP) * (CHART.width - CHART.left - CHART.right);
 
-/** Duel points of both bots over all 60 orders, as step lines named at their ends. */
+/** Duel points of both bots over all 60 orders, as step lines named at their ends, over a strip that shows who took each order. */
 function scoreChart(duel) {
   const { width, height, top, bottom } = CHART;
   const names = duelNames(duel);
@@ -20,11 +20,15 @@ function scoreChart(duel) {
   const labelY = (who) => (near ? middle + (last[who] > last[1 - who] || (last[0] === last[1] && who === 0) ? -13 : 13) : y(last[who]));
   const label = (who) => `<rect class="${'ab'[who]}" x="${chartX(LAST_STEP) + 8}" y="${labelY(who) - 8}" width="14" height="16" rx="2"/><text class="end" x="${chartX(LAST_STEP) + 28}" y="${labelY(who) + 9}">${last[who]} ${esc(names[who].length > 11 ? `${names[who].slice(0, 10)}\u2026` : names[who])}</text>`;
   const ticks = [0, ceiling / 2, ceiling].map((v) => `<path class="grid" d="M${CHART.left} ${y(v)}H${chartX(LAST_STEP)}"/><text class="tick" x="${CHART.left - 6}" y="${y(v) + 5}">${v}</text>`).join('');
-  const hits = scores.map((score, i) => `<rect class="hit" data-step="${i + 1}" data-tip="Game ${i < RULES.orders ? 1 : 2}, order ${(i % RULES.orders) + 1}: ${esc(names.map((name, who) => `${name} ${score[who]}`).join(', '))}" x="${chartX(i + 0.5).toFixed(1)}" y="${top}" width="${(chartX(1) - chartX(0)).toFixed(1)}" height="${floor - top}"/>`).join('');
+  const strip = scores.map((_, i) => {
+    const { winner } = roundByBot(duel, Math.floor(i / RULES.orders), i % RULES.orders);
+    return `<rect class="${winner === null ? 'none' : 'ab'[winner]}" x="${(chartX(i) + 0.75).toFixed(1)}" y="${floor + 6}" width="${(chartX(1) - chartX(0) - 1.5).toFixed(1)}" height="18" rx="1.5"/>`;
+  }).join('');
+  const hits = scores.map((score, i) => `<rect class="hit" data-step="${i + 1}" data-tip="Game ${i < RULES.orders ? 1 : 2}, order ${(i % RULES.orders) + 1}: ${esc(names.map((name, who) => `${name} ${score[who]}`).join(', '))}" x="${chartX(i + 0.5).toFixed(1)}" y="${top}" width="${(chartX(1) - chartX(0)).toFixed(1)}" height="${floor - top + 26}"/>`).join('');
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Duel points: ${esc(names[0])} ends on ${last[0]}, ${esc(names[1])} on ${last[1]}">
     ${ticks}<path class="swap" d="M${chartX(RULES.orders)} ${top - 8}V${floor}"/>
     <text class="tick mid" x="${chartX(RULES.orders / 2)}" y="${height - 6}">Game 1</text><text class="tick mid" x="${chartX(RULES.orders * 1.5)}" y="${height - 6}">Game 2, seats swapped</text>
-    <path class="cursor" d="M0 ${top - 8}V${floor}"/><path class="line b" d="${line(1)}"/><path class="line a" d="${line(0)}"/>${label(0)}${label(1)}${hits}</svg>`;
+    <path class="cursor" d="M0 ${top - 8}V${floor + 28}"/>${strip}<path class="line b" d="${line(1)}"/><path class="line a" d="${line(0)}"/>${label(0)}${label(1)}${hits}</svg>`;
 }
 
 function orderRows(duel, game) {
@@ -33,9 +37,10 @@ function orderRows(duel, game) {
     const text = round.bids[who] === null ? 'pass' : round.verdicts[who] === 'ok' ? round.bids[who] : `${round.bids[who]} void`;
     return `<td class="${mark} ${'ab'[who]}">${text}</td>`;
   };
+  const earlier = game === 0 ? [0, 0] : roundByBot(duel, 0, RULES.orders - 1).score;
   return duel.orders.map((order, i) => {
     const round = roundByBot(duel, game, i);
-    return `<tr data-step="${game * RULES.orders + i + 1}"><th scope="row">${order.number}</th><td>${order.size}</td><td>${order.ceiling}</td>${cell(round, 0)}${cell(round, 1)}<td>${round.winner === null ? '\u2013' : signed(round.profit)}</td></tr>`;
+    return `<tr data-step="${game * RULES.orders + i + 1}"><th scope="row">${order.number}</th><td>${order.size} / ${order.ceiling}</td>${cell(round, 0)}${cell(round, 1)}<td>${round.winner === null ? '\u2013' : signed(round.profit)}</td><td class="sum">${round.score.map((points, who) => points + earlier[who]).join('\u2013')}</td></tr>`;
   }).join('');
 }
 
@@ -65,9 +70,9 @@ function proofOf(duel) {
   const [a, b] = duel.bots.map((bot) => findBot(bot.id));
   if (a && b) {
     const again = runDuel(a, b, duel.seed).hash;
-    return again === duel.hash ? { ok: true, text: 'Re-run from seed: same hash' } : { ok: false, text: `Re-run gives ${again}: not the bots of this log` };
+    return again === duel.hash ? { ok: true, text: 'Re-run: same hash' } : { ok: false, text: `Re-run gives ${again}: not the bots of this log` };
   }
-  return { ok: true, text: 'Imported log: bids replay to this hash' };
+  return { ok: true, text: 'Imported: same hash' };
 }
 
 function renderReplay(root) {
@@ -80,17 +85,18 @@ function renderReplay(root) {
       <p class="result"></p>
     </form>
     <section class="identity" aria-label="Duel identity"><p>Seed <b>${duel.seed}</b></p><p>Log hash <b>${duel.hash}</b></p>
-      <p class="proof ${proof.ok ? 'ok' : 'bad'}">${proof.ok ? '\u2713' : '!'} ${proof.text}</p></section>
+      <p class="proof ${proof.ok ? 'ok' : 'bad'}">${proof.ok ? '\u2713' : '!'} ${proof.text}</p>
+      <div class="files"><button id="export">Export JSON</button><label class="button file">Import JSON<input id="import" type="file" accept=".json,application/json"></label></div></section>
     <div class="review">
       <section class="why"></section>
       <section class="race" aria-label="Duel points">${scoreChart(duel)}</section>
-      <section class="list" tabindex="0" aria-label="All orders"><table><thead><tr><th scope="col">#</th><th scope="col">Size</th><th scope="col">Ceil.</th><th scope="col"><i class="a"></i>${esc(names[0])}</th><th scope="col"><i class="b"></i>${esc(names[1])}</th><th scope="col">Pts</th></tr></thead>
+      <section class="list" tabindex="0" aria-label="All orders"><table><thead><tr><th scope="col">#</th><th scope="col">Size / ceil.</th><th scope="col"><i class="a"></i>${esc(names[0])}</th><th scope="col"><i class="b"></i>${esc(names[1])}</th><th scope="col">Pts</th><th scope="col">Score</th></tr></thead>
         ${[0, 1].map((game) => `<tbody><tr class="split"><th colspan="6">Game ${game + 1}: ${esc(names[duel.games[game].seats[0]])} in seat 1</th></tr>${orderRows(duel, game)}</tbody>`).join('')}</table></section>
     </div>
     <footer class="controls">${transport()}
       <div class="losses" role="group" aria-label="Next loss">Next loss ${[0, 1].map((who) => `<button data-loss="${who}" aria-label="Next loss of ${esc(names[who])}">${esc(names[who])}</button>`).join('')}</div>
-      <label class="button file">Import JSON<input id="import" type="file" accept=".json,application/json"></label><button id="export">Export JSON</button></footer>`;
-  $('.result', root).textContent = duel.winner === null ? `Draw, ${duel.total[0]} points each` : `${names[duel.winner]} won ${duel.total[duel.winner]} to ${duel.total[1 - duel.winner]}`;
+      <p class="count" data-tip="Left and Right step, Space plays"></p></footer>`;
+  $('.result', root).textContent = duel.winner === null ? `Final: a draw, ${duel.total[0]} points each` : `Final: ${names[duel.winner]} won ${duel.total[duel.winner]} to ${duel.total[1 - duel.winner]}`;
   $('#setup').onsubmit = (event) => {
     event.preventDefault();
     openDuel(runDuel(findBot($('#bot-a').value), findBot($('#bot-b').value), $('#seed').value));
@@ -123,7 +129,8 @@ function renderReplay(root) {
     const aim = $('.list .now', root).offsetTop - list.clientHeight * 0.55;
     const head = $('.list thead', root).offsetHeight;
     list.scrollTop = ([...list.querySelectorAll('tbody tr')].find((row) => row.offsetTop - head >= aim)?.offsetTop ?? 0) - head;
-    $('.cursor', root).style.transform = `translateX(${chartX(view.index + 1)}px)`;
+    $('.count', root).textContent = `Step ${show.step} of ${LAST_STEP}`;
+    $('.cursor', root).style.transform = `translateX(${chartX(view.index + 0.5)}px)`;
     for (const button of root.querySelectorAll('[data-loss]')) button.disabled = nextLoss(duel, Number(button.dataset.loss), show.step) === null;
     if (!show.playing) announce(`Order ${view.at + 1}, game ${view.game + 1}. ${$('.why .verdict', root).textContent}`);
     syncTransport();

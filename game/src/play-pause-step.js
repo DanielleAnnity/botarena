@@ -141,7 +141,7 @@ function timeline(duel) {
       const round = roundByBot(duel, game, i);
       const text = round.winner === null ? 'nobody' : `${names[round.winner]} ${signed(round.profit)}`;
       const bar = round.winner === null ? '<i class="none"></i>' : `<i class="${'ab'[round.winner]}" style="height:${(8 + 40 * (round.profit / best)).toFixed(1)}%"></i>`;
-      return `<button tabindex="-1" data-step="${game * RULES.orders + i + 1}" data-tip="Game ${game + 1}, order ${order.number}: ${esc(text)}" aria-label="Game ${game + 1}, order ${order.number}">${bar}</button>`;
+      return `<button tabindex="-1" data-step="${game * RULES.orders + i + 1}" data-number="${order.number}" data-tip="Game ${game + 1}, order ${order.number}: ${esc(text)}" aria-label="Game ${game + 1}, order ${order.number}">${bar}</button>`;
     });
     const seat1 = names[duel.games[game].seats[0]];
     return `<div class="half"><p><b>Game ${game + 1}</b> ${esc(seat1)} in seat 1</p><div class="cells">${cells.join('')}</div></div>`;

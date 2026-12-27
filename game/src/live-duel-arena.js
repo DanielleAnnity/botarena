@@ -38,8 +38,8 @@ function dockPanel(duel, view, who) {
     <header><div><h2>${botLabel(bot)}</h2><p>${esc(idea)}</p></div>
       <p class="points"><b>${view.total[who]}</b>${won ? `<em>${signed(view.round.profit)}</em>` : ''}<span>duel points</span></p></header>
     ${vanSvg(who, loadsOf(duel, view, who), fresh)}
-    <dl><div><dt>Units left</dt><dd>${view.capacity[who]}<small> of ${RULES.capacity}</small></dd></div>
-      <div><dt>This game</dt><dd>${view.gameScore[who]}</dd></div>
+    <dl><div><dt>Units left of ${RULES.capacity}</dt><dd>${won ? `${view.round.before[who]} \u2192 ` : ''}${view.capacity[who]}</dd></div>
+      <div><dt>${view.game === 0 ? 'Game 1' : 'Game 1 + game 2'}</dt><dd>${view.game === 0 ? '' : `${view.earlier[who]} + `}${view.gameScore[who]}</dd></div>
       <div><dt>Seat ${first ? 1 : 2}</dt><dd class="word">${first ? 'wins ties' : 'loses ties'}</dd></div></dl>
   </section>`;
 }
@@ -52,14 +52,16 @@ function bidScale(view) {
   const x = (price) => (Math.max(0, Math.min(1, (price - cost) / (order.ceiling - cost))) * 100).toFixed(1);
   const pins = view.sealed ? '' : [0, 1].filter((who) => bids[who] !== null).map((who) =>
     `<i class="pin ${'ab'[who]}${verdicts[who] === 'ok' ? '' : ' void'}" style="left:${x(bids[who])}%"></i>`).join('');
-  return `<div class="scale" aria-hidden="true"><span>cost ${cost}</span><div class="line">${pins}</div><span>ceiling ${order.ceiling}</span></div>`;
+  return `<div class="scale" aria-hidden="true"><span>cost ${order.size} \u00d7 ${RULES.unitCost} = <b>${cost}</b></span><div class="line">${pins}</div><span>ceiling <b>${order.ceiling}</b></span></div>`;
 }
 
+const TICKET_WORDS = { pass: 'no bid', 'not-integer': 'void: not a whole number', 'not-above-cost': 'void: not above cost', 'over-ceiling': 'void: over the ceiling', 'no-capacity': 'void: no room for it' };
+
 function bidTicket(view, who, names) {
-  const { bids, verdicts, winner, tie } = view.round;
+  const { bids, verdicts, winner, tie, profit } = view.round;
   const base = `ticket ${'ab'[who]}`;
   if (view.sealed) return `<div class="${base} closed"><span>${esc(names[who])}</span><b>Sealed</b></div>`;
-  const word = winner === who ? 'wins' : verdicts[who] === 'ok' ? (tie ? 'loses the tie' : 'too high') : verdicts[who] === 'pass' ? 'no bid' : 'void';
+  const word = winner === who ? `wins ${signed(profit)}` : verdicts[who] === 'ok' ? (tie ? 'valid, but seat 2' : 'valid, but higher') : TICKET_WORDS[verdicts[who]];
   return `<div class="${base}${winner === who ? ' win' : ''}"><span>${esc(names[who])}</span><b>${bids[who] === null ? 'Pass' : bids[who]}</b><em>${word}</em></div>`;
 }
 
@@ -89,7 +91,6 @@ function resultCard(duel) {
     <p class="final"><b class="${duel.winner === null ? '' : 'ab'[duel.winner]}">${esc(title)}</b><span>${duel.winner === 1 ? `${duel.total[1]} to ${duel.total[0]}` : duel.total.join(' to ')}</span></p>
     <table><thead><tr><td></td><th scope="col">${esc(names[0])}</th><th scope="col">${esc(names[1])}</th></tr></thead>
       <tbody>${rows.map(([label, a, b]) => `<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
-    <p class="story">Open it in Replay to see where the points were won and lost.</p>
   </section>`;
 }
 
@@ -108,10 +109,14 @@ function duelStatus(duel) {
   const lead = total[0] === total[1] ? null : total[0] > total[1] ? 0 : 1;
   if (show.over) return duel.winner === null ? `Duel over: a draw at ${total[0]} points each` : `Duel over: ${names[duel.winner]} wins ${total[duel.winner]} to ${total[1 - duel.winner]}`;
   if (show.step === 0) return `${RULES.orders} orders, then again with seats swapped`;
-  const score = lead === null ? `Level at ${total[0]}.` : `${names[lead]} leads ${total[lead]} to ${total[1 - lead]}.`;
+  const score = `Step ${show.step} of ${LAST_STEP}. ${lead === null ? `Level at ${total[0]}.` : `${names[lead]} leads ${total[lead]} to ${total[1 - lead]}.`}`;
   if (show.step === RULES.orders && !sealed) return `Half-time: ${score} Seats swap next.`;
   return at === RULES.orders - 1 && !sealed ? score : score + spaceLeft(names, capacity);
 }
+
+/** The whole rule book in one line, drawn from the numbers the engine uses. */
+const RULES_LINE = `<ul class="rules" aria-label="Rules"><li><b>${RULES.orders} orders, twice</b>, seats swapped</li><li><b>${RULES.capacity} units</b> per game</li><li><b>Cost ${RULES.unitCost}</b> a unit</li>
+  <li><b>Bid above cost</b>, up to the ceiling</li><li><b>Lowest valid bid wins</b></li><li><b>Seat 1</b> wins ties</li></ul>`;
 
 function renderArena(root) {
   const { duel } = show;
@@ -121,21 +126,23 @@ function renderArena(root) {
       <button class="main">Start duel</button><button type="button" id="roll">New seed</button>
       <p class="stamp"><span>Seed <b>${duel.seed}</b></span><span>Log hash <b>${duel.hash}</b></span></p>
     </form>
+    ${RULES_LINE}
     <div class="stage"></div>
     ${timeline(duel)}
-    <footer class="controls">${transport()}<p class="status"></p><a class="button" id="to-replay" href="#replay">Open in Replay</a></footer>`;
+    <footer class="controls">${transport()}<p class="status"></p><a class="button" id="to-replay" href="#replay">Open in Replay</a><button id="export">Export JSON</button></footer>`;
   const start = (seed) => {
     openDuel(runDuel(findBot($('#bot-a').value), findBot($('#bot-b').value), seed));
     renderArena(root);
     togglePlay();
   };
   $('#setup').onsubmit = (event) => { event.preventDefault(); start($('#seed').value); $('#setup .main').focus(); };
+  $('#export').onclick = () => downloadText(logFileName(duel), exportDuelLog(duel));
   $('#roll').onclick = () => { start(1 + Math.floor(Math.random() * 99999)); $('#roll').focus(); };
   show.onStep = () => {
     const view = currentView();
     $('.stage', root).innerHTML = dockPanel(duel, view, 0) + (show.over ? resultCard(duel) : orderCard(duel, view)) + dockPanel(duel, view, 1);
     $('.status', root).textContent = duelStatus(duel);
-    if (!show.playing) announce(`Order ${view.at + 1}, game ${view.game + 1}. ${$('.story', root).textContent}`);
+    if (!show.playing) announce(show.step === LAST_STEP ? duelStatus(duel) : `Order ${view.at + 1}, game ${view.game + 1}. ${$('.story', root).textContent}`);
     syncTimeline();
     syncTransport();
     syncAddress('arena');
